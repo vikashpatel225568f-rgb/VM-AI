@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VM AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
+header{height:65px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #30240e}
+.logo{font-size:24px;font-weight:bold;color:#e8bd62}
+.logo span{color:white}
+button{cursor:pointer}
+.menu{background:none;border:0;color:#e8bd62;font-size:25px}
+.layout{display:flex;height:calc(100vh - 65px)}
+aside{width:250px;background:#101010;padding:18px;border-right:1px solid #30240e}
+.new{width:100%;padding:13px;background:#d9aa4c;color:#090909;border:0;border-radius:10px;font-weight:bold}
+.side{padding:13px;color:#ccc;border-radius:8px;margin-top:9px;cursor:pointer}
+.side:hover{background:#292116;color:#e8bd62}
+main{flex:1;display:flex;flex-direction:column;align-items:center;padding:25px 15px;min-width:0}
+.welcome{text-align:center;margin:auto 0 20px}
+.orb{width:95px;height:95px;border-radius:50%;margin:auto;background:radial-gradient(circle,#fff0bd,#c18a29 45%,#241605 75%);box-shadow:0 0 40px #b9853044}
+h1{font-size:32px;margin:22px 0 8px}
+.gold{color:#e8bd62}
+.sub{color:#999}
+#chat{width:100%;max-width:760px;flex:1;overflow:auto}
+.msg{padding:13px 16px;margin:12px 0;border-radius:14px;max-width:85%;line-height:1.5;white-space:pre-wrap}
+.user{background:#352813;border:1px solid #8e682b;margin-left:auto}
+.ai{background:#171717;border:1px solid #30240e}
+.suggestions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:12px}
+.suggestions button{background:#151515;border:1px solid #715323;color:#e8bd62;padding:10px;border-radius:10px}
+.bottom{width:100%;max-width:760px;margin-top:12px}
+.inputbox{display:flex;background:#151515;border:1px solid #765622;border-radius:16px;padding:8px;gap:8px}
+input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;padding:10px;font-size:16px}
+.send{background:#d9aa4c;border:0;border-radius:11px;padding:0 17px;font-weight:bold}
+.note{text-align:center;color:#777;font-size:11px;margin:10px}
+.hidden{display:none}
+@media(max-width:650px){
+aside{display:none;position:absolute;z-index:5;top:65px;bottom:0;width:250px}
+aside.open{display:block}
+h1{font-size:27px}
+}
+</style>
+</head>
+<body>
+<header>
+<button class="menu" onclick="toggleMenu()">☰</button>
+<div class="logo">VM <span>AI</span></div>
+<div class="gold">✦ ULTRA</div>
+</header>
+
+<div class="layout">
+<aside id="sidebar">
+<button class="new" onclick="newChat()">＋ New Chat</button>
+<div class="side">✦ Explore AI</div>
+<div class="side">◉ AI Assistant</div>
+<div class="side">▧ Image AI</div>
+<div class="side">▤ PDF Assistant</div>
+<div class="side">⌘ Coding AI</div>
+<hr style="border-color:#30240e;margin-top:25px">
+<p class="gold">Recent Chats</p>
+<div id="history"></div>
+  <button class="new" onclick="deleteHistory()" style="margin-top:12px;background:#351919;color:#ff7777">
+🗑 Delete Chat History
+</button>
+</aside>
+<main>
+<div id="chat">
+<div class="welcome" id="welcome">
+<div class="orb"></div>
+<h1>Welcome to <span class="gold">VM AI</span></h1>
+<p class="sub">Your ideas. Your intelligence.</p>
+<p>How can I help you today?</p>
+<div class="suggestions">
+<button onclick="suggest('Explain science')">✦ Explain Science</button>
+<button onclick="suggest('Write a story')">✎ Write a Story</button>
+<button onclick="suggest('Help me with coding')">⌘ Coding Help</button>
+</div>
+</div>
+</div>
+
+<div class="bottom">
+<div class="inputbox">
+<input id="prompt" placeholder="Ask anything to VM AI..." onkeydown="if(event.key==='Enter')send()">
+<button class="send" onclick="send()">➤</button>
+</div>
+<p class="note">VM AI Demo • AI model not connected yet</p>
+</div>
+</main>
+</div>
+
+<script>
+  
+const chat = document.getElementById('chat');
+const input = document.getElementById('prompt');
+
+let messages = JSON.parse(
+  localStorage.getItem('vm_ai_history') || '[]'
+);
+
+function saveHistory() {
+  localStorage.setItem(
+    'vm_ai_history',
+    JSON.stringify(messages)
+  );
+  renderHistory();
+}
+
+function toggleMenu() {
+  document.getElementById('sidebar')
+    .classList.toggle('open');
+}
+
+function renderHistory() {
+  const history = document.getElementById('history');
+  history.innerHTML = '';
+
+  messages.filter(m => m.type === 'user').forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'side';
+    item.textContent = '💬 ' + m.text.slice(0, 22);
+    history.appendChild(item);
+  });
+}
+
+function showWelcome() {
+  chat.innerHTML = `
+    <div class="welcome" id="welcome">
+      <div class="orb"></div>
+      <h1>Welcome to <span class="gold">VM AI</span></h1>
+      <p class="sub">Your ideas. Your intelligence.</p>
+      <p>How can I help you today?</p>
+    </div>
+  `;
+}
+
+function newChat() {
+  messages = [];
+  localStorage.removeItem('vm_ai_history');
+  showWelcome();
+  renderHistory();
+}
+
+function addMessage(text, type) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + type;
+  d.textContent = text;
+  chat.appendChild(d);
+
+  messages.push({ text, type });
+  saveHistory();
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function restoreChat() {
+  chat.innerHTML = '';
+
+  if (messages.length === 0) {
+    showWelcome();
+  }
+
+  messages.forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'msg ' + m.type;
+    d.textContent = m.text;
+    chat.appendChild(d);
+  });
+
+  renderHistory();
+}
+
+function suggest(text) {
+  input.value = text;
+  send();
+}
+
+function send() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  addMessage(text, 'user');
+  input.value = '';
+
+  setTimeout(() => {
+    addMessage(
+      'नमस्ते! मैं VM AI Demo हूँ। अभी मेरा असली AI मॉडल कनेक्ट नहीं है।',
+      'ai'
+    );
+  }, 500);
+}
+
+function deleteHistory() {
+  if (!confirm('क्या आप पूरी Chat History मिटाना चाहते हैं?')) return;
+
+  messages = [];
+  localStorage.removeItem('vm_ai_history');
+  showWelcome();
+  renderHistory();
+
+  alert('Chat History Deleted!');
+}restoreChat();
+</script>
+</body>
+</html>
